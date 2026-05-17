@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mein Tag / Ziua mea</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f7f6; color: #1a2e2d; min-height: 100vh; }
+
+  .header { background: #0d3b38; color: white; padding: 18px 24px 14px; }
+  .header .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #7ecfc8; margin-bottom: 4px; }
+  .header h1 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .header .sub { font-size: 13px; color: #a8d8d4; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .speed-box { background: white; border-radius: 10px; border: 0.5px solid #d1e8e6; padding: 12px 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #1a2e2d; }
+  .speed-label { font-weight: 600; }
+  .speed-btn { padding: 5px 16px; border-radius: 20px; border: 1.5px solid #b0d8d5; background: transparent; color: #1a2e2d; font-size: 13px; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+  .speed-btn.active { background: #028090; border-color: #028090; color: white; font-weight: 600; }
+
+  .play-all-btn { background: #0d3b38; color: white; border: none; border-radius: 8px; padding: 10px 22px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; font-family: inherit; transition: background 0.15s; }
+  .play-all-btn:hover { background: #028090; }
+  .play-all-btn.playing { background: #c0392b; }
+
+  .block { background: white; border-radius: 10px; border: 0.5px solid #d1e8e6; padding: 20px 24px; margin-bottom: 16px; }
+  .block-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #028090; margin-bottom: 14px; border-bottom: 1px solid #e8f4f3; padding-bottom: 8px; }
+
+  .sentence-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 9px 0; border-bottom: 0.5px solid #f0f7f6; align-items: center; }
+  .sentence-row:last-child { border-bottom: none; }
+
+  .ro-text { font-size: 14px; color: #5a7a78; font-style: italic; line-height: 1.5; }
+  .de-side { display: flex; align-items: center; gap: 8px; }
+  .de-text { font-size: 14px; color: #0d3b38; font-weight: 500; line-height: 1.5; flex: 1; }
+  .de-text.active-sentence { background: #e0f4f2; border-radius: 6px; padding: 2px 6px; color: #028090; }
+
+  .audio-btn { background: #f0f7f6; border: 1.5px solid #b0d8d5; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s; color: #028090; font-size: 13px; }
+  .audio-btn:hover { background: #028090; color: white; border-color: #028090; }
+  .audio-btn.playing { background: #028090; color: white; border-color: #028090; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="tag">Deutsch A1 · Text cu sonor</div>
+  <h1>Mein Tag / Ziua mea</h1>
+  <div class="sub">Apasă ▶ pe fiecare propoziție sau ascultă tot textul dintr-o dată</div>
+</div>
+
+<div class="container">
+
+  <div class="speed-box">
+    <span class="speed-label">Viteză:</span>
+    <button class="speed-btn active" onclick="setSpeed(0.7, this)">Lent</button>
+    <button class="speed-btn" onclick="setSpeed(1.0, this)">Normal</button>
+    <button class="speed-btn" onclick="setSpeed(1.3, this)">Rapid</button>
+  </div>
+
+  <button class="play-all-btn" id="playAllBtn" onclick="togglePlayAll()">
+    ▶ Ascultă tot textul
+  </button>
+
+  <div id="content"></div>
+
+</div>
+
+<script>
+let speed = 0.7;
+let isPlayingAll = false;
+let currentUtterance = null;
+let allSentences = [];
+let currentIndex = 0;
+
+const paragraphs = [
+  {
+    title: "Dimineața / Der Morgen",
+    sentences: [
+      { ro: "Este luni, 18 mai.", de: "Es ist Montag, der 18. Mai." },
+      { ro: "Mă trezesc la ora 6.", de: "Ich stehe um sechs Uhr auf." },
+      { ro: "Mai întâi îmi fac patul.", de: "Zuerst mache ich mein Bett." },
+      { ro: "Apoi mă duc la baie.", de: "Dann gehe ich ins Badezimmer." },
+      { ro: "Mă spăl pe dinți și pe față.", de: "Ich putze mir die Zähne und wasche mein Gesicht." },
+      { ro: "Apoi mă îmbrac.", de: "Dann ziehe ich mich an." },
+    ]
+  },
+  {
+    title: "Micul dejun / Das Frühstück",
+    sentences: [
+      { ro: "La 6:30 merg în bucătărie.", de: "Um halb sieben gehe ich in die Küche." },
+      { ro: "Iau o tigaie și prăjesc două ouă.", de: "Ich nehme eine Pfanne und brate zwei Eier." },
+      { ro: "Tai și puțină brânză și o roșie.", de: "Ich schneide auch ein bisschen Käse und eine Tomate." },
+      { ro: "Îmi fac o cafea.", de: "Ich mache mir einen Kaffee." },
+      { ro: "Cafeaua miroase bine.", de: "Der Kaffee riecht gut." },
+      { ro: "Îmi place mirosul.", de: "Ich mag den Geruch." },
+    ]
+  },
+  {
+    title: "După micul dejun / Nach dem Frühstück",
+    sentences: [
+      { ro: "Strâng bucătăria.", de: "Ich räume die Küche auf." },
+      { ro: "Spăl vasele și pun lucrurile la loc.", de: "Ich spüle das Geschirr und stelle alles zurück an seinen Platz." },
+      { ro: "Șterg și masa.", de: "Ich wische auch den Tisch ab." },
+    ]
+  },
+  {
+    title: "La muncă / Bei der Arbeit",
+    sentences: [
+      { ro: "La 7 plec cu mașina la muncă.", de: "Um sieben Uhr fahre ich mit dem Auto zur Arbeit." },
+      { ro: "Lunea este mereu trafic mare.", de: "Montags gibt es immer viel Verkehr." },
+      { ro: "La 12 mănânc cu colegii la cantină.", de: "Um zwölf Uhr esse ich mit den Kollegen in der Kantine." },
+      { ro: "La ora 16 mă întorc acasă.", de: "Um 16 Uhr komme ich nach Hause zurück." },
+    ]
+  },
+  {
+    title: "Cina / Das Abendessen",
+    sentences: [
+      { ro: "Trebuie să pregătesc cina pentru familie.", de: "Ich muss das Abendessen für die Familie vorbereiten." },
+      { ro: "Gătesc o supă.", de: "Ich koche eine Suppe." },
+      { ro: "Tai morcovii și ceapa și pun condimentele.", de: "Ich schneide die Karotten und die Zwiebeln und gebe die Gewürze dazu." },
+    ]
+  },
+  {
+    title: "Seara / Der Abend",
+    sentences: [
+      { ro: "Seara mănânc cu familia.", de: "Abends esse ich mit der Familie." },
+      { ro: "Stăm toți la masă și povestim.", de: "Wir sitzen alle zusammen am Tisch und reden." },
+      { ro: "După cină pun vasele în mașina de spălat vase.", de: "Nach dem Abendessen stelle ich das Geschirr in die Spülmaschine." },
+      { ro: "Mă uit puțin la TV sau citesc o carte.", de: "Dann schaue ich ein bisschen fern oder lese ein Buch." },
+      { ro: "La ora 11 mă duc în pat.", de: "Um 23 Uhr gehe ich ins Bett." },
+    ]
+  }
+];
+
+function setSpeed(s, btn) {
+  speed = s;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function getVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find(v => v.lang.startsWith('de') && v.name.toLowerCase().includes('google'))
+    || voices.find(v => v.lang.startsWith('de'));
+}
+
+function speakText(text, btn, onEnd) {
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'de-DE';
+  utter.rate = speed;
+  const voice = getVoice();
+  if (voice) utter.voice = voice;
+  currentUtterance = utter;
+
+  document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing'));
+  document.querySelectorAll('.de-text').forEach(t => t.classList.remove('active-sentence'));
+
+  if (btn) {
+    btn.classList.add('playing');
+    btn.textContent = '⏸';
+    const deText = btn.previousSibling;
+    if (deText) deText.classList.add('active-sentence');
+  }
+
+  utter.onend = () => {
+    if (btn) {
+      btn.classList.remove('playing');
+      btn.textContent = '▶';
+      const deText = btn.previousSibling;
+      if (deText) deText.classList.remove('active-sentence');
+    }
+    if (onEnd) onEnd();
+  };
+
+  utter.onerror = () => {
+    if (btn) { btn.classList.remove('playing'); btn.textContent = '▶'; }
+    if (onEnd) onEnd();
+  };
+
+  window.speechSynthesis.speak(utter);
+}
+
+function togglePlayAll() {
+  if (isPlayingAll) {
+    stopAll();
+  } else {
+    startPlayAll();
+  }
+}
+
+function startPlayAll() {
+  isPlayingAll = true;
+  currentIndex = 0;
+  const btn = document.getElementById('playAllBtn');
+  btn.textContent = '⏹ Stop';
+  btn.classList.add('playing');
+  playNext();
+}
+
+function stopAll() {
+  isPlayingAll = false;
+  window.speechSynthesis.cancel();
+  const btn = document.getElementById('playAllBtn');
+  btn.textContent = '▶ Ascultă tot textul';
+  btn.classList.remove('playing');
+  document.querySelectorAll('.audio-btn').forEach(b => { b.classList.remove('playing'); b.textContent = '▶'; });
+  document.querySelectorAll('.de-text').forEach(t => t.classList.remove('active-sentence'));
+}
+
+function playNext() {
+  if (!isPlayingAll || currentIndex >= allSentences.length) {
+    if (isPlayingAll) stopAll();
+    return;
+  }
+  const { text, btn } = allSentences[currentIndex];
+  currentIndex++;
+  speakText(text, btn, () => {
+    setTimeout(() => { if (isPlayingAll) playNext(); }, 400);
+  });
+}
+
+function buildContent() {
+  const content = document.getElementById('content');
+  allSentences = [];
+
+  paragraphs.forEach(para => {
+    const block = document.createElement('div');
+    block.className = 'block';
+
+    const title = document.createElement('div');
+    title.className = 'block-title';
+    title.textContent = para.title;
+    block.appendChild(title);
+
+    para.sentences.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'sentence-row';
+
+      const ro = document.createElement('div');
+      ro.className = 'ro-text';
+      ro.textContent = s.ro;
+
+      const deDiv = document.createElement('div');
+      deDiv.className = 'de-side';
+
+      const deText = document.createElement('div');
+      deText.className = 'de-text';
+      deText.textContent = s.de;
+
+      const audioBtn = document.createElement('button');
+      audioBtn.className = 'audio-btn';
+      audioBtn.textContent = '▶';
+      audioBtn.title = 'Ascultă propoziția';
+      audioBtn.onclick = () => speakText(s.de, audioBtn, null);
+
+      deDiv.appendChild(deText);
+      deDiv.appendChild(audioBtn);
+
+      row.appendChild(ro);
+      row.appendChild(deDiv);
+      block.appendChild(row);
+
+      allSentences.push({ text: s.de, btn: audioBtn });
+    });
+
+    content.appendChild(block);
+  });
+}
+
+window.speechSynthesis.onvoiceschanged = () => { /* voices loaded */ };
+buildContent();
+</script>
+</body>
+</html>
